@@ -65,3 +65,14 @@ create policy commands_public_read on public.commands for select to anon, authen
 
 alter table public.plc_state replica identity full;
 alter publication supabase_realtime add table public.plc_state;
+
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.devices to service_role;
+grant select, insert, update, delete on table public.plc_state to service_role;
+grant select, insert, update, delete on table public.commands to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+grant usage on schema public to anon, authenticated;
+grant select on table public.devices to anon, authenticated;
+grant select on table public.plc_state to anon, authenticated;
+grant select, insert on table public.commands to anon, authenticated;
