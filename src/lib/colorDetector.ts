@@ -57,18 +57,24 @@ function inRange(hsv: { h: number; s: number; v: number }, range: Range) {
 
 export function detectDominantColor(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const image = ctx.getImageData(0, 0, width, height).data
+  const sampleSize = Math.min(32, width, height)
+  const offsetX = Math.floor((width - sampleSize) / 2)
+  const offsetY = Math.floor((height - sampleSize) / 2)
   const counts: Record<DetectedColor, number> = {
     NENHUMA: 0, BRANCO: 0, VERMELHO: 0, LARANJA: 0, AMARELO: 0, VERDE: 0, AZUL: 0,
   }
 
-  for (let i = 0; i < image.length; i += 4) {
-    const hsv = rgbToHsvOpenCv(image[i], image[i + 1], image[i + 2])
-    for (const color of Object.keys(RANGES) as Exclude<DetectedColor, 'NENHUMA'>[]) {
-      if (RANGES[color].some((range) => inRange(hsv, range))) counts[color] += 1
+  for (let y = offsetY; y < offsetY + sampleSize; y += 1) {
+    for (let x = offsetX; x < offsetX + sampleSize; x += 1) {
+      const i = (y * width + x) * 4
+      const hsv = rgbToHsvOpenCv(image[i], image[i + 1], image[i + 2])
+      for (const color of Object.keys(RANGES) as Exclude<DetectedColor, 'NENHUMA'>[]) {
+        if (RANGES[color].some((range) => inRange(hsv, range))) counts[color] += 1
+      }
     }
   }
 
-  const total = width * height
+  const total = sampleSize * sampleSize
   const [color, count] = (Object.entries(counts) as [DetectedColor, number][])
     .filter(([name]) => name !== 'NENHUMA')
     .sort((a, b) => b[1] - a[1])[0]
