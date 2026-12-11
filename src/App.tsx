@@ -5,6 +5,7 @@ import { DEVICE_CODE, supabase, supabaseConfigured } from './lib/supabase'
 
 type MemoryState = [boolean, boolean, boolean, boolean, boolean]
 type PlcStateRow = { m0_0: boolean; m0_1: boolean; m0_2: boolean; m0_3: boolean; m0_4: boolean; plc_connected: boolean }
+const ROI_SIZE = 80
 
 const colorClass: Record<DetectedColor, string> = { NENHUMA: 'neutral', BRANCO: 'white', VERMELHO: 'red', LARANJA: 'orange', AMARELO: 'yellow', VERDE: 'green', AZUL: 'blue' }
 
@@ -78,7 +79,7 @@ export default function App() {
       const video = videoRef.current
       const canvas = canvasRef.current
       if (video && canvas && video.readyState >= 2 && video.videoWidth > 0) {
-        const size = Math.min(240, video.videoWidth, video.videoHeight)
+        const size = Math.min(ROI_SIZE, video.videoWidth, video.videoHeight)
         canvas.width = size
         canvas.height = size
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
