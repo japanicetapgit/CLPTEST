@@ -46,6 +46,8 @@ python agent_clp.py
 
 O agente consulta comandos pendentes, atualiza `%MB0` (M0.0 a M0.4), confirma a execução e publica o estado do CLP. Ao encerrar, tenta zerar as cinco memórias.
 
+Além de executar comandos do site, o agente lê `%MB0` continuamente. Assim, uma memória ligada diretamente no TIA Portal, PLCSIM ou no próprio CLP aparece no painel web em até aproximadamente 1 segundo.
+
 ## Supabase
 
 O schema já foi aplicado ao projeto `CLPTest` com as tabelas `devices`, `commands` e `plc_state`. O dispositivo de teste tem o código `clptest`.

@@ -70,6 +70,13 @@ def write_memories():
     print(f"%MB0 atualizado: {[int(value) for value in memorias]}")
 
 
+def read_memories():
+    if not plc.get_connected():
+        raise RuntimeError("CLP desconectado")
+    data = plc.mb_read(0, 1)
+    return [bool(data[0] & (1 << bit)) for bit in range(5)]
+
+
 def process_command(command):
     global memorias
     if command["command_type"] == "RESET_ALL":
@@ -107,19 +114,31 @@ def update_command(command_id, status, error_message=None):
 
 
 def main():
-    global device_id
+    global device_id, memorias
     device_id = get_device_id()
     print(f"Agente iniciado para DEVICE_CODE={DEVICE_CODE}")
+    last_heartbeat = 0.0
     try:
         while True:
             try:
                 connect_plc()
-                set_presence(True)
+                real_memorias = read_memories()
+                state_changed = real_memorias != memorias
+                memorias = real_memorias
+                now = time.monotonic()
+                if state_changed:
+                    print(f"Mudança detectada no CLP: {[int(value) for value in memorias]}")
+                if state_changed or now - last_heartbeat >= 2.0:
+                    set_presence(True)
+                    last_heartbeat = now
                 command = get_next_command()
                 if command:
                     update_command(command["id"], "PROCESSING")
                     try:
                         process_command(command)
+                        memorias = read_memories()
+                        set_presence(True)
+                        last_heartbeat = time.monotonic()
                         update_command(command["id"], "EXECUTED")
                     except Exception as error:
                         update_command(command["id"], "FAILED", str(error))
