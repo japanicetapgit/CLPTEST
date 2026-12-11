@@ -6,7 +6,7 @@ import { DEVICE_CODE, supabase, supabaseConfigured } from './lib/supabase'
 type MemoryState = [boolean, boolean, boolean, boolean, boolean]
 type PlcStateRow = { m0_0: boolean; m0_1: boolean; m0_2: boolean; m0_3: boolean; m0_4: boolean; plc_connected: boolean }
 
-const colorClass: Record<DetectedColor, string> = { NENHUMA: 'neutral', BRANCO: 'white', VERMELHO: 'red', LARANJA: 'orange', AMARELO: 'yellow', VERDE: 'green', AZUL: 'blue' }
+const colorClass: Record<DetectedColor, string> = { NENHUMA: 'neutral', VERMELHO: 'red', LARANJA: 'orange', AMARELO: 'yellow', VERDE: 'green', AZUL: 'blue' }
 
 export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -15,7 +15,6 @@ export default function App() {
   const deviceIdRef = useRef<string | null>(null)
   const detectedRef = useRef<DetectedColor>('NENHUMA')
   const holdStartedRef = useRef<number | null>(null)
-  const whiteStartedRef = useRef<number | null>(null)
   const lastSentRef = useRef<string | null>(null)
   const [cameraOn, setCameraOn] = useState(false)
   const [cameraError, setCameraError] = useState('')
@@ -28,17 +27,29 @@ export default function App() {
   const [busy, setBusy] = useState(false)
 
   const sendCommand = useCallback(async (color: DetectedColor) => {
-    if (!supabase || !deviceIdRef.current || busy) return
+    if (!supabase || !deviceIdRef.current || busy || color === 'NENHUMA') return
     setBusy(true)
-    const reset = color === 'BRANCO'
     const { error } = await supabase.from('commands').insert({
       device_id: deviceIdRef.current,
-      command_type: reset ? 'RESET_ALL' : 'SET_COLOR',
+      command_type: 'SET_COLOR',
       color,
-      bit_index: reset ? null : COLOR_BITS[color as Exclude<DetectedColor, 'NENHUMA' | 'BRANCO'>],
+      bit_index: COLOR_BITS[color as Exclude<DetectedColor, 'NENHUMA'>],
     })
     setBusy(false)
-    setMessage(error ? `Falha ao enviar: ${error.message}` : reset ? 'Reset geral enviado ao agente local.' : `${COLOR_LABELS[color]} enviado ao agente local.`)
+    setMessage(error ? `Falha ao enviar: ${error.message}` : `${COLOR_LABELS[color]} enviado ao agente local.`)
+  }, [busy])
+
+  const sendReset = useCallback(async () => {
+    if (!supabase || !deviceIdRef.current || busy) return
+    setBusy(true)
+    const { error } = await supabase.from('commands').insert({
+      device_id: deviceIdRef.current,
+      command_type: 'RESET_ALL',
+      color: 'BRANCO',
+      bit_index: null,
+    })
+    setBusy(false)
+    setMessage(error ? `Falha ao enviar reset: ${error.message}` : 'Reset geral enviado ao agente local.')
   }, [busy])
 
   useEffect(() => {
@@ -105,13 +116,12 @@ export default function App() {
           if (result.color !== detectedRef.current) {
             detectedRef.current = result.color
             holdStartedRef.current = result.color === 'NENHUMA' ? null : now
-            whiteStartedRef.current = result.color === 'BRANCO' ? now : null
             lastSentRef.current = null
             setDetected(result.color)
           }
           setConfidence(result.confidence)
-          const started = result.color === 'BRANCO' ? whiteStartedRef.current : holdStartedRef.current
-          const required = result.color === 'BRANCO' ? 2000 : 1000
+          const started = holdStartedRef.current
+          const required = 1000
           const elapsed = started ? now - started : 0
           setProgress(result.color === 'NENHUMA' ? 0 : Math.min(1, elapsed / required))
           if (result.color !== 'NENHUMA' && elapsed >= required && lastSentRef.current !== result.color) {
@@ -147,7 +157,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="topbar"><div><span className="eyebrow">CLPTEST / CONTROLE REMOTO</span><h1>Scanner de comandos</h1></div><div className={`connection-pill ${plcOnline ? 'online' : ''}`}><span />{plcOnline ? 'Agente conectado' : 'Agente offline'}</div></header>
     <section className="hero-grid">
-      <div className="camera-card"><div className="camera-stage"><video ref={videoRef} muted playsInline className={cameraOn ? 'visible' : ''} />{!cameraOn && <div className="camera-placeholder"><div className="camera-icon">◎</div><strong>Câmera não iniciada</strong><span>Use a câmera traseira do celular para identificar uma cor.</span></div>}<div className="reticle"><i /><i /><i /><i /><span /></div><div className="stage-label">CENTRO 16X16 · ROI 80X80</div></div><canvas ref={canvasRef} className="hidden-canvas" /><div className="camera-actions"><button className="primary" onClick={cameraOn ? stopCamera : startCamera}>{cameraOn ? 'Pausar câmera' : 'Ativar câmera'}</button><div className={`detected-chip ${colorClass[detected]}`}><span />{COLOR_LABELS[detected]}</div></div>{cameraError && <p className="error-text">{cameraError}</p>}<div className="progress-box"><div className="progress-header"><span>Confirmação do comando</span><strong>{detected === 'BRANCO' ? '2,0 s' : '1,0 s'}</strong></div><div className="progress-track"><div className={`progress-fill ${colorClass[detected]}`} style={{ width: `${progress * 100}%` }} /></div><div className="progress-footer"><span>{detected === 'BRANCO' ? 'Segure o branco para resetar todas as memórias' : 'Segure uma cor válida para acionar'}</span><span>{Math.round(confidence * 100)}% do centro</span></div></div></div>
+      <div className="camera-card"><div className="camera-stage"><video ref={videoRef} muted playsInline className={cameraOn ? 'visible' : ''} />{!cameraOn && <div className="camera-placeholder"><div className="camera-icon">◎</div><strong>Câmera não iniciada</strong><span>Use a câmera traseira do celular para identificar uma cor.</span></div>}<div className="reticle"><i /><i /><i /><i /><span /></div><div className="stage-label">CENTRO 16X16 · ROI 80X80</div></div><canvas ref={canvasRef} className="hidden-canvas" /><div className="camera-actions"><button className="primary" onClick={cameraOn ? stopCamera : startCamera}>{cameraOn ? 'Pausar câmera' : 'Ativar câmera'}</button><div className={`detected-chip ${colorClass[detected]}`}><span />{COLOR_LABELS[detected]}</div><button className="reset-button" onClick={sendReset} disabled={busy}>Reset M</button></div>{cameraError && <p className="error-text">{cameraError}</p>}<div className="progress-box"><div className="progress-header"><span>Confirmação do comando</span><strong>1,0 s</strong></div><div className="progress-track"><div className={`progress-fill ${colorClass[detected]}`} style={{ width: `${progress * 100}%` }} /></div><div className="progress-footer"><span>Segure uma cor válida para acionar</span><span>{Math.round(confidence * 100)}% do centro</span></div></div></div>
       <aside className="status-card"><div className="card-heading"><div><span className="eyebrow">ESTADO DO CONTROLADOR</span><h2>Memórias do CLP</h2></div><span className={`status-dot ${plcOnline ? 'active' : ''}`} /></div><div className="memory-list">{['Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Azul'].map((name, index) => <div className="memory-row" key={name}><div className={`memory-swatch ${['red', 'orange', 'yellow', 'green', 'blue'][index]}`} /><div className="memory-name"><strong>{name}</strong><span>%M0.{index}</span></div><span className={`memory-value ${memory[index] ? 'on' : ''}`}>{memory[index] ? 'LIGADO' : 'DESLIGADO'}</span></div>)}</div><div className="state-footer"><span>Última leitura</span><strong>{plcOnline ? 'Sincronizada agora' : 'Aguardando agente Python'}</strong></div></aside>
     </section>
     <footer className="notice"><span className="notice-icon">!</span><span>{message}</span><span className="device-code">DISPOSITIVO: {DEVICE_CODE}</span></footer>

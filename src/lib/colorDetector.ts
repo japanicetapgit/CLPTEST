@@ -1,8 +1,7 @@
-export type DetectedColor = 'NENHUMA' | 'BRANCO' | 'VERMELHO' | 'LARANJA' | 'AMARELO' | 'VERDE' | 'AZUL'
+export type DetectedColor = 'NENHUMA' | 'VERMELHO' | 'LARANJA' | 'AMARELO' | 'VERDE' | 'AZUL'
 
 export const COLOR_LABELS: Record<DetectedColor, string> = {
   NENHUMA: 'Nenhuma',
-  BRANCO: 'Branco',
   VERMELHO: 'Vermelho',
   LARANJA: 'Laranja',
   AMARELO: 'Amarelo',
@@ -21,7 +20,6 @@ export const COLOR_BITS: Record<Exclude<DetectedColor, 'NENHUMA' | 'BRANCO'>, nu
 type Range = { hMin: number; hMax: number; sMin: number; sMax: number; vMin: number; vMax: number }
 
 const RANGES: Record<Exclude<DetectedColor, 'NENHUMA'>, Range[]> = {
-  BRANCO: [{ hMin: 0, hMax: 179, sMin: 0, sMax: 65, vMin: 165, vMax: 255 }],
   VERMELHO: [
     { hMin: 0, hMax: 10, sMin: 70, sMax: 255, vMin: 45, vMax: 255 },
     { hMin: 170, hMax: 179, sMin: 70, sMax: 255, vMin: 45, vMax: 255 },
@@ -61,7 +59,7 @@ export function detectDominantColor(ctx: CanvasRenderingContext2D, width: number
   const offsetX = Math.floor((width - sampleSize) / 2)
   const offsetY = Math.floor((height - sampleSize) / 2)
   const counts: Record<DetectedColor, number> = {
-    NENHUMA: 0, BRANCO: 0, VERMELHO: 0, LARANJA: 0, AMARELO: 0, VERDE: 0, AZUL: 0,
+    NENHUMA: 0, VERMELHO: 0, LARANJA: 0, AMARELO: 0, VERDE: 0, AZUL: 0,
   }
 
   for (let y = offsetY; y < offsetY + sampleSize; y += 1) {
@@ -76,19 +74,12 @@ export function detectDominantColor(ctx: CanvasRenderingContext2D, width: number
 
   const total = sampleSize * sampleSize
   const chromatic = ((Object.entries(counts) as [DetectedColor, number][])
-    .filter(([name]) => name !== 'NENHUMA' && name !== 'BRANCO')
+    .filter(([name]) => name !== 'NENHUMA')
     .sort((a, b) => b[1] - a[1])[0]) as [Exclude<DetectedColor, 'NENHUMA' | 'BRANCO'>, number] | undefined
-  const whiteConfidence = total ? counts.BRANCO / total : 0
   const chromaticConfidence = chromatic && total ? chromatic[1] / total : 0
 
-  // Reflexos podem satisfazer a faixa de branco em cima de um objeto colorido.
-  // Priorize uma cor cromática consistente e só aceite branco quando não houver
-  // uma quantidade relevante de pixels coloridos no centro.
   if (chromatic && chromaticConfidence >= 0.25) {
     return { color: chromatic[0], confidence: chromaticConfidence }
   }
-  if (whiteConfidence >= 0.35 && chromaticConfidence < 0.25) {
-    return { color: 'BRANCO', confidence: whiteConfidence }
-  }
-  return { color: 'NENHUMA', confidence: Math.max(whiteConfidence, chromaticConfidence) }
+  return { color: 'NENHUMA', confidence: chromaticConfidence }
 }
