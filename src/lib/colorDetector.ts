@@ -57,7 +57,7 @@ function inRange(hsv: { h: number; s: number; v: number }, range: Range) {
 
 export function detectDominantColor(ctx: CanvasRenderingContext2D, width: number, height: number): { color: DetectedColor; confidence: number } {
   const image = ctx.getImageData(0, 0, width, height).data
-  const sampleSize = Math.min(32, width, height)
+  const sampleSize = Math.min(16, width, height)
   const offsetX = Math.floor((width - sampleSize) / 2)
   const offsetY = Math.floor((height - sampleSize) / 2)
   const counts: Record<DetectedColor, number> = {
