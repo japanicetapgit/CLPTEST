@@ -11,6 +11,7 @@ const colorClass: Record<DetectedColor, string> = { NENHUMA: 'neutral', VERMELHO
 export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const deviceIdRef = useRef<string | null>(null)
   const detectedRef = useRef<DetectedColor>('NENHUMA')
@@ -88,9 +89,10 @@ export default function App() {
     const analyze = () => {
       const video = videoRef.current
       const canvas = canvasRef.current
+      const stage = stageRef.current
       if (video && canvas && video.readyState >= 2 && video.videoWidth > 0) {
-        const displayWidth = video.clientWidth || 320
-        const displayHeight = video.clientHeight || 200
+        const displayWidth = stage?.clientWidth || video.clientWidth || 320
+        const displayHeight = stage?.clientHeight || video.clientHeight || 200
         canvas.width = displayWidth
         canvas.height = displayHeight
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -157,7 +159,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="topbar"><div><span className="eyebrow">CLPTEST / CONTROLE REMOTO</span><h1>Scanner de comandos</h1></div><div className={`connection-pill ${plcOnline ? 'online' : ''}`}><span />{plcOnline ? 'Agente conectado' : 'Agente offline'}</div></header>
     <section className="hero-grid">
-      <div className="camera-card"><div className="camera-stage"><video ref={videoRef} muted playsInline className={cameraOn ? 'visible' : ''} />{!cameraOn && <div className="camera-placeholder"><div className="camera-icon">◎</div><strong>Câmera não iniciada</strong><span>Use a câmera traseira do celular para identificar uma cor.</span></div>}<div className="reticle"><i /><i /><i /><i /><span /></div><div className="stage-label">CENTRO 16X16 · ROI 80X80</div></div><canvas ref={canvasRef} className="hidden-canvas" /><div className="camera-actions"><button className="primary" onClick={cameraOn ? stopCamera : startCamera}>{cameraOn ? 'Pausar câmera' : 'Ativar câmera'}</button><div className={`detected-chip ${colorClass[detected]}`}><span />{COLOR_LABELS[detected]}</div><button className="reset-button" onClick={sendReset} disabled={busy}>Reset M</button></div>{cameraError && <p className="error-text">{cameraError}</p>}<div className="progress-box"><div className="progress-header"><span>Confirmação do comando</span><strong>1,0 s</strong></div><div className="progress-track"><div className={`progress-fill ${colorClass[detected]}`} style={{ width: `${progress * 100}%` }} /></div><div className="progress-footer"><span>Segure uma cor válida para acionar</span><span>{Math.round(confidence * 100)}% do centro</span></div></div></div>
+      <div className="camera-card"><div ref={stageRef} className="camera-stage"><video ref={videoRef} muted playsInline className={cameraOn ? 'visible' : ''} /><canvas ref={canvasRef} className={cameraOn ? 'camera-canvas' : 'hidden-canvas'} />{!cameraOn && <div className="camera-placeholder"><div className="camera-icon">◎</div><strong>Câmera não iniciada</strong><span>Use a câmera traseira do celular para identificar uma cor.</span></div>}<div className="reticle"><i /><i /><i /><i /><span /></div><div className="stage-label">CENTRO 16X16 · ROI 80X80</div></div><div className="camera-actions"><button className="primary" onClick={cameraOn ? stopCamera : startCamera}>{cameraOn ? 'Pausar câmera' : 'Ativar câmera'}</button><div className={`detected-chip ${colorClass[detected]}`}><span />{COLOR_LABELS[detected]}</div><button className="reset-button" onClick={sendReset} disabled={busy}>Reset M</button></div>{cameraError && <p className="error-text">{cameraError}</p>}<div className="progress-box"><div className="progress-header"><span>Confirmação do comando</span><strong>1,0 s</strong></div><div className="progress-track"><div className={`progress-fill ${colorClass[detected]}`} style={{ width: `${progress * 100}%` }} /></div><div className="progress-footer"><span>Segure uma cor válida para acionar</span><span>{Math.round(confidence * 100)}% do centro</span></div></div></div>
       <aside className="status-card"><div className="card-heading"><div><span className="eyebrow">ESTADO DO CONTROLADOR</span><h2>Memórias do CLP</h2></div><span className={`status-dot ${plcOnline ? 'active' : ''}`} /></div><div className="memory-list">{['Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Azul'].map((name, index) => <div className="memory-row" key={name}><div className={`memory-swatch ${['red', 'orange', 'yellow', 'green', 'blue'][index]}`} /><div className="memory-name"><strong>{name}</strong><span>%M0.{index}</span></div><span className={`memory-value ${memory[index] ? 'on' : ''}`}>{memory[index] ? 'LIGADO' : 'DESLIGADO'}</span></div>)}</div><div className="state-footer"><span>Última leitura</span><strong>{plcOnline ? 'Sincronizada agora' : 'Aguardando agente Python'}</strong></div></aside>
     </section>
     <footer className="notice"><span className="notice-icon">!</span><span>{message}</span><span className="device-code">DISPOSITIVO: {DEVICE_CODE}</span></footer>
