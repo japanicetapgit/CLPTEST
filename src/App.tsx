@@ -5,7 +5,6 @@ import { DEVICE_CODE, supabase, supabaseConfigured } from './lib/supabase'
 
 type MemoryState = [boolean, boolean, boolean, boolean, boolean]
 type PlcStateRow = { m0_0: boolean; m0_1: boolean; m0_2: boolean; m0_3: boolean; m0_4: boolean; plc_connected: boolean }
-const ROI_SIZE = 80
 
 const colorClass: Record<DetectedColor, string> = { NENHUMA: 'neutral', BRANCO: 'white', VERMELHO: 'red', LARANJA: 'orange', AMARELO: 'yellow', VERDE: 'green', AZUL: 'blue' }
 
@@ -79,13 +78,29 @@ export default function App() {
       const video = videoRef.current
       const canvas = canvasRef.current
       if (video && canvas && video.readyState >= 2 && video.videoWidth > 0) {
-        const size = Math.min(ROI_SIZE, video.videoWidth, video.videoHeight)
-        canvas.width = size
-        canvas.height = size
+        const displayWidth = video.clientWidth || 320
+        const displayHeight = video.clientHeight || 200
+        canvas.width = displayWidth
+        canvas.height = displayHeight
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
         if (ctx) {
-          ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, size, size)
-          const result = detectDominantColor(ctx, size, size)
+          const sourceRatio = video.videoWidth / video.videoHeight
+          const displayRatio = displayWidth / displayHeight
+          let sourceX = 0
+          let sourceY = 0
+          let sourceWidth = video.videoWidth
+          let sourceHeight = video.videoHeight
+
+          if (sourceRatio > displayRatio) {
+            sourceWidth = video.videoHeight * displayRatio
+            sourceX = (video.videoWidth - sourceWidth) / 2
+          } else {
+            sourceHeight = video.videoWidth / displayRatio
+            sourceY = (video.videoHeight - sourceHeight) / 2
+          }
+
+          ctx.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, displayWidth, displayHeight)
+          const result = detectDominantColor(ctx, displayWidth, displayHeight)
           const now = performance.now()
           if (result.color !== detectedRef.current) {
             detectedRef.current = result.color
