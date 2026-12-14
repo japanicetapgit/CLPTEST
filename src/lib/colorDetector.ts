@@ -24,8 +24,8 @@ const RANGES: Record<Exclude<DetectedColor, 'NENHUMA'>, Range[]> = {
     { hMin: 0, hMax: 10, sMin: 70, sMax: 255, vMin: 45, vMax: 255 },
     { hMin: 170, hMax: 179, sMin: 70, sMax: 255, vMin: 45, vMax: 255 },
   ],
-  LARANJA: [{ hMin: 11, hMax: 22, sMin: 110, sMax: 255, vMin: 70, vMax: 255 }],
-  AMARELO: [{ hMin: 23, hMax: 35, sMin: 95, sMax: 255, vMin: 70, vMax: 255 }],
+  LARANJA: [{ hMin: 11, hMax: 20, sMin: 125, sMax: 255, vMin: 55, vMax: 255 }],
+  AMARELO: [{ hMin: 20, hMax: 40, sMin: 75, sMax: 255, vMin: 45, vMax: 255 }],
   VERDE: [{ hMin: 36, hMax: 85, sMin: 75, sMax: 255, vMin: 70, vMax: 255 }],
   AZUL: [{ hMin: 90, hMax: 130, sMin: 90, sMax: 255, vMin: 70, vMax: 255 }],
 }
