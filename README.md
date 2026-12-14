@@ -46,7 +46,7 @@ python agent_clp.py
 
 O agente consulta comandos pendentes, atualiza `%MB0` (M0.0 a M0.4), confirma a execução e publica o estado do CLP. Ao encerrar, tenta zerar as cinco memórias.
 
-Além de executar comandos do site, o agente lê `%MB0` continuamente. Assim, uma memória ligada diretamente no TIA Portal, PLCSIM ou no próprio CLP aparece no painel web em até aproximadamente 1 segundo.
+Além de executar comandos do site, o agente lê `%MB0` continuamente. O agente consulta comandos a cada 1 segundo e envia heartbeat a cada 10 segundos; o site atualiza o painel a cada 2 segundos. Assim, uma memória ligada diretamente no TIA Portal, PLCSIM ou no próprio CLP aparece no painel web em até aproximadamente 2 segundos, com menor consumo de egress.
 
 ## Supabase
 

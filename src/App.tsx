@@ -80,7 +80,7 @@ export default function App() {
       }
     }
     void loadState()
-    timer = window.setInterval(loadState, 1000)
+    timer = window.setInterval(loadState, 2000)
     return () => { if (timer) window.clearInterval(timer) }
   }, [])
 

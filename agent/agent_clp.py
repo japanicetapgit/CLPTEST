@@ -19,7 +19,8 @@ DEVICE_CODE = os.getenv("DEVICE_CODE", "clptest")
 PLC_HOST = os.getenv("PLC_HOST", "127.0.0.1")
 PLC_RACK = int(os.getenv("PLC_RACK", "0"))
 PLC_SLOT = int(os.getenv("PLC_SLOT", "2"))
-POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "0.3"))
+POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "1.0"))
+HEARTBEAT_INTERVAL = float(os.getenv("HEARTBEAT_INTERVAL", "10.0"))
 
 COLOR_TO_BIT = {"VERMELHO": 0, "LARANJA": 1, "AMARELO": 2, "VERDE": 3, "AZUL": 4}
 
@@ -128,7 +129,7 @@ def main():
                 now = time.monotonic()
                 if state_changed:
                     print(f"Mudança detectada no CLP: {[int(value) for value in memorias]}")
-                if state_changed or now - last_heartbeat >= 2.0:
+                if state_changed or now - last_heartbeat >= HEARTBEAT_INTERVAL:
                     set_presence(True)
                     last_heartbeat = now
                 command = get_next_command()
